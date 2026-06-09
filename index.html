@@ -1,0 +1,346 @@
+﻿<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz ฟุตบอลโลก 1930-2014</title>
+    <link rel="stylesheet" href="worldcup.css">
+</head>
+<body>
+    <div class="app-shell">
+        <div class="header">
+            <h1>Quiz ฟุตบอลโลก</h1>
+            <p>ทดสอบความรู้ฟุตบอลโลกตั้งแต่ปี 1930-2014 พร้อมเก็บสถิติการตอบและดูประวัติการเล่นของคุณ</p>
+        </div>
+        <div class="main">
+            <div class="main-panel">
+                <div id="loginSection" class="login-panel">
+                    <label for="usernameInput">ชื่อผู้เล่น</label>
+                    <input id="usernameInput" type="text" placeholder="กรอกชื่อของคุณ" />
+                    <button id="loginBtn" class="btn-primary">เริ่มเล่น</button>
+                    <p class="message error" id="loginMessage"></p>
+                </div>
+
+                <div id="quizSection" class="quiz-card hidden">
+                    <div class="quiz-meta">
+                        <span>คำถามที่ <strong id="questionProgress">0 / 20</strong></span>
+                        <span id="attemptsMeta">ตอบไปแล้ว 0 ข้อ</span>
+                    </div>
+                    <h2 id="questionTitle">เลือกคำตอบที่ถูกต้อง</h2>
+                    <p id="questionHint">เลือกคำตอบจากตัวเลือก 4 ข้อ</p>
+                    <div class="answer-grid" id="answerGrid"></div>
+                    <p class="message" id="quizMessage"></p>
+                    <div id="resultControls" class="control-buttons hidden">
+                        <button id="reviewBtn" class="btn-secondary">ดูประวัติรอบนี้</button>
+                        <button id="retryBtn" class="btn-primary">เล่นใหม่อีกครั้ง</button>
+                    </div>
+                    <div id="finalSummary" class="message success hidden"></div>
+                </div>
+
+                <div id="reviewSection" class="quiz-card hidden">
+                    <h3>ประวัติการเล่น</h3>
+                    <p>ดูสรุปผลการเล่นของคุณในแต่ละรอบ พร้อมรายละเอียดคำตอบถูกผิดและคะแนนรวม</p>
+                    <div class="stats-panel review-summary">
+                        <h4>สรุปผู้เล่น</h4>
+                        <div class="stats-item"><strong>ชื่อผู้เล่น:</strong><span id="statName">ไม่ระบุ</span></div>
+                        <div class="stats-item"><strong>จำนวนรอบ:</strong><span id="statAttempts">0</span></div>
+                        <div class="stats-item"><strong>จำนวนถูก:</strong><span id="statCorrect">0</span></div>
+                        <div class="stats-item"><strong>จำนวนผิด:</strong><span id="statWrong">0</span></div>
+                        <div class="stats-item"><strong>ตอบแล้ว:</strong><span id="statAnswered">0 / 20</span></div>
+                        <div class="stats-item"><strong>คะแนนล่าสุด:</strong><span id="statLastScore">-</span></div>
+                    </div>
+                    <div id="roundHistory" class="history-list"></div>
+                    <div id="reviewDetail" class="review-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const champions = [
+            { year: 1930, country: 'อุรุกวัย', flag: '🇺🇾' },
+            { year: 1934, country: 'อิตาลี', flag: '🇮🇹' },
+            { year: 1938, country: 'อิตาลี', flag: '🇮🇹' },
+            { year: 1950, country: 'อุรุกวัย', flag: '🇺🇾' },
+            { year: 1954, country: 'เยอรมนีตะวันตก', flag: '🇩🇪' },
+            { year: 1958, country: 'บราซิล', flag: '🇧🇷' },
+            { year: 1962, country: 'บราซิล', flag: '🇧🇷' },
+            { year: 1966, country: 'อังกฤษ', flag: '🇬🇧' },
+            { year: 1970, country: 'บราซิล', flag: '🇧🇷' },
+            { year: 1974, country: 'เยอรมนีตะวันตก', flag: '🇩🇪' },
+            { year: 1978, country: 'อาร์เจนตินา', flag: '🇦🇷' },
+            { year: 1982, country: 'อิตาลี', flag: '🇮🇹' },
+            { year: 1986, country: 'อาร์เจนตินา', flag: '🇦🇷' },
+            { year: 1990, country: 'เยอรมนีตะวันตก', flag: '🇩🇪' },
+            { year: 1994, country: 'บราซิล', flag: '🇧🇷' },
+            { year: 1998, country: 'ฝรั่งเศส', flag: '🇫🇷' },
+            { year: 2002, country: 'บราซิล', flag: '🇧🇷' },
+            { year: 2006, country: 'อิตาลี', flag: '🇮🇹' },
+            { year: 2010, country: 'สเปน', flag: '🇪🇸' },
+            { year: 2014, country: 'เยอรมนี', flag: '🇩🇪' }
+        ];
+
+        const usernameInput = document.getElementById('usernameInput');
+        const loginBtn = document.getElementById('loginBtn');
+        const loginMessage = document.getElementById('loginMessage');
+        const loginSection = document.getElementById('loginSection');
+        const quizSection = document.getElementById('quizSection');
+        const questionTitle = document.getElementById('questionTitle');
+        const questionHint = document.getElementById('questionHint');
+        const questionProgress = document.getElementById('questionProgress');
+        const attemptsMeta = document.getElementById('attemptsMeta');
+        const answerGrid = document.getElementById('answerGrid');
+        const quizMessage = document.getElementById('quizMessage');
+        const finalSummary = document.getElementById('finalSummary');
+        const resultControls = document.getElementById('resultControls');
+        const reviewBtn = document.getElementById('reviewBtn');
+        const retryBtn = document.getElementById('retryBtn');
+        const reviewSection = document.getElementById('reviewSection');
+        const roundHistory = document.getElementById('roundHistory');
+        const reviewDetail = document.getElementById('reviewDetail');
+        const statName = document.getElementById('statName');
+        const statAttempts = document.getElementById('statAttempts');
+        const statCorrect = document.getElementById('statCorrect');
+        const statWrong = document.getElementById('statWrong');
+        const statAnswered = document.getElementById('statAnswered');
+        const statLastScore = document.getElementById('statLastScore');
+
+        let user = null;
+        let questionQueue = [];
+        let currentIndex = 0;
+        let currentQuestion = null;
+        let canAnswer = true;
+        let currentRoundRecords = [];
+
+        function shuffleArray(array) {
+            return array.sort(() => 0.5 - Math.random());
+        }
+
+        function loadUser(username) {
+            const raw = localStorage.getItem(`quiz_user_${username}`);
+            if (raw) {
+                const data = JSON.parse(raw);
+                data.rounds = data.rounds || [];
+                data.history = data.history || [];
+                return data;
+            }
+            return {
+                name: username,
+                attempts: 0,
+                correct: 0,
+                wrong: 0,
+                history: [],
+                rounds: []
+            };
+        }
+
+        function saveUser() {
+            if (!user) return;
+            localStorage.setItem(`quiz_user_${user.name}`, JSON.stringify(user));
+        }
+
+        function startQuiz() {
+            questionQueue = shuffleArray([...champions]);
+            currentIndex = 0;
+            canAnswer = true;
+            currentRoundRecords = [];
+            finalSummary.classList.add('hidden');
+            resultControls.classList.add('hidden');
+            reviewSection.classList.add('hidden');
+            showQuestion();
+        }
+
+        function getChoices(correctCountry) {
+            const choices = [correctCountry];
+            const otherCountries = champions.map(c => c.country).filter(name => name !== correctCountry);
+            while (choices.length < 4) {
+                const random = otherCountries[Math.floor(Math.random() * otherCountries.length)];
+                if (!choices.includes(random)) {
+                    choices.push(random);
+                }
+            }
+            return shuffleArray(choices);
+        }
+
+        function showQuestion() {
+            if (currentIndex >= questionQueue.length) {
+                completeQuiz();
+                return;
+            }
+            currentQuestion = questionQueue[currentIndex];
+            canAnswer = true;
+            quizMessage.textContent = '';
+            quizMessage.style.display = 'none';
+            questionTitle.textContent = `คำถาม: ทีมใดเป็นแชมป์ฟุตบอลโลก ปี ${currentQuestion.year}?`;
+            questionHint.textContent = 'เลือกคำตอบจากตัวเลือก 4 ข้อ';
+            questionProgress.textContent = `คำถามที่ ${currentIndex + 1} / ${questionQueue.length}`;
+            attemptsMeta.textContent = `ตอบไปแล้ว ${currentRoundRecords.length} ข้อ`;
+            answerGrid.innerHTML = '';
+            getChoices(currentQuestion.country).forEach(choice => {
+                const btn = document.createElement('button');
+                btn.textContent = choice;
+                btn.addEventListener('click', () => selectAnswer(choice, btn));
+                answerGrid.appendChild(btn);
+            });
+            updateStats();
+        }
+
+        function selectAnswer(choice, button) {
+            if (!canAnswer) return;
+            canAnswer = false;
+            const correct = choice === currentQuestion.country;
+            const record = {
+                year: currentQuestion.year,
+                selected: choice,
+                answer: currentQuestion.country,
+                correct,
+                date: new Date().toLocaleString()
+            };
+            user.attempts += 1;
+            if (correct) {
+                user.correct += 1;
+                quizMessage.textContent = 'ตอบถูกต้อง! เยี่ยมมาก';
+                quizMessage.className = 'message success';
+            } else {
+                user.wrong += 1;
+                quizMessage.textContent = `ตอบผิด! คำตอบที่ถูกต้องคือ ${currentQuestion.country}`;
+                quizMessage.className = 'message error';
+            }
+            quizMessage.style.display = 'block';
+            user.history.unshift(record);
+            currentRoundRecords.push(record);
+            saveUser();
+            updateStats();
+            Array.from(answerGrid.children).forEach(btn => {
+                if (btn.textContent === currentQuestion.country) {
+                    btn.classList.add('correct');
+                }
+                if (btn.textContent === choice && !correct) {
+                    btn.classList.add('incorrect');
+                }
+                btn.disabled = true;
+            });
+            setTimeout(() => {
+                if (currentIndex < questionQueue.length - 1) {
+                    currentIndex += 1;
+                    showQuestion();
+                } else {
+                    completeQuiz();
+                }
+            }, 1200);
+        }
+
+        function updateStats() {
+            statName.textContent = user.name;
+            statAttempts.textContent = user.rounds.length;
+            statCorrect.textContent = user.correct;
+            statWrong.textContent = user.wrong;
+            statAnswered.textContent = `${currentIndex + (canAnswer ? 0 : 1)} / ${questionQueue.length}`;
+            statLastScore.textContent = user.rounds.length ? `${user.rounds[0].correct}/${user.rounds[0].total}` : '-';
+        }
+
+        function completeQuiz() {
+            const roundNumber = user.rounds.length + 1;
+            const roundCorrect = currentRoundRecords.filter(record => record.correct).length;
+            const roundWrong = currentRoundRecords.length - roundCorrect;
+            const roundData = {
+                round: roundNumber,
+                total: currentRoundRecords.length,
+                correct: roundCorrect,
+                wrong: roundWrong,
+                records: [...currentRoundRecords]
+            };
+            user.rounds.unshift(roundData);
+            saveUser();
+
+            questionTitle.textContent = `คุณทำแบบทดสอบจบแล้ว จำนวนคำตอบ ${roundData.total} ข้อ`;
+            questionHint.textContent = 'กดเล่นใหม่อีกครั้งเพื่อเริ่มรอบใหม่';
+            questionProgress.textContent = '';
+            attemptsMeta.textContent = `ได้ถูก ${roundCorrect}/${roundData.total}`;
+            answerGrid.innerHTML = '';
+            quizMessage.style.display = 'none';
+            finalSummary.classList.remove('hidden');
+            finalSummary.innerHTML = `รอบที่ ${roundNumber}: ถูก ${roundCorrect} ข้อ, ผิด ${roundWrong} ข้อ`;
+            resultControls.classList.remove('hidden');
+            updateStats();
+        }
+
+        loginBtn.addEventListener('click', () => {
+            const username = usernameInput.value.trim();
+            if (!username) {
+                loginMessage.textContent = 'กรุณากรอกชื่อผู้เล่น';
+                loginMessage.style.display = 'block';
+                loginMessage.className = 'message error';
+                return;
+            }
+            user = loadUser(username);
+            saveUser();
+            localStorage.setItem('quiz_last_user', username);
+            loginSection.classList.add('hidden');
+            quizSection.classList.remove('hidden');
+            loginMessage.style.display = 'none';
+            startQuiz();
+        });
+
+        reviewBtn.addEventListener('click', () => {
+            reviewSection.classList.remove('hidden');
+            renderRoundHistory();
+        });
+
+        function renderRoundHistory() {
+            roundHistory.innerHTML = '';
+            reviewDetail.innerHTML = '';
+            const rounds = user.rounds.slice().reverse();
+            rounds.forEach(round => {
+                const roundItem = document.createElement('div');
+                roundItem.className = 'history-card';
+                roundItem.innerHTML = `
+                    <p><strong>รอบที่ ${round.round}</strong> - คะแนน ${round.correct}/${round.total}</p>
+                    <span>ถูก ${round.correct} | ผิด ${round.wrong}</span>
+                    <button type="button">ดูรายละเอียด</button>
+                `;
+                const button = roundItem.querySelector('button');
+                button.addEventListener('click', () => showRoundDetail(round));
+                roundHistory.appendChild(roundItem);
+            });
+            if (rounds.length > 0) {
+                showRoundDetail(rounds[0]);
+            }
+        }
+
+        function showRoundDetail(round) {
+            reviewDetail.innerHTML = '';
+            const header = document.createElement('div');
+            header.className = 'history-card';
+            header.innerHTML = `
+                <p><strong>รอบที่ ${round.round}</strong> - คะแนน ${round.correct}/${round.total}</p>
+                <span>ถูก ${round.correct} | ผิด ${round.wrong}</span>
+            `;
+            reviewDetail.appendChild(header);
+            round.records.forEach((record, index) => {
+                const item = document.createElement('div');
+                item.className = `history-card ${record.correct ? 'correct' : 'incorrect'}`;
+                item.innerHTML = `
+                    <p><strong>${index + 1}. ปี ${record.year}</strong> - เลือก: ${record.selected} <span>(${record.correct ? 'ถูก' : 'ผิด'})</span></p>
+                    ${record.correct ? '' : `<p>คำตอบที่ถูกต้อง: ${record.answer}</p>`}
+                    <span>${record.date}</span>
+                `;
+                reviewDetail.appendChild(item);
+            });
+        }
+
+        retryBtn.addEventListener('click', () => {
+            reviewSection.classList.add('hidden');
+            finalSummary.classList.add('hidden');
+            resultControls.classList.add('hidden');
+            startQuiz();
+        });
+
+        window.addEventListener('load', () => {
+            const savedName = localStorage.getItem('quiz_last_user');
+            if (savedName) {
+                usernameInput.value = savedName;
+            }
+        });
+    </script>
+</body>
+</html>
